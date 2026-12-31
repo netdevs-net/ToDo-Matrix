@@ -32,6 +32,21 @@ The app listens on `127.0.0.1:3000`. The encrypted blob is kept in the
 `todo-data` volume, which survives rebuilds. Set `HOST_PORT` in `.env` to use
 another port.
 
+To update, keep the running version first so there is one to go back to:
+
+```bash
+git pull
+docker tag todo-app:latest todo-app:prev
+docker compose up -d --build
+```
+
+To go back to it:
+
+```bash
+docker tag todo-app:prev todo-app:latest
+docker compose up -d --no-build
+```
+
 ### Node
 
 ```bash
