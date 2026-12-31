@@ -1,0 +1,62 @@
+// Renovate opens the dependency update PRs for this repo. Nothing merges or
+// deploys by itself.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', 'docker:pinDigests', ':semanticCommitsDisabled'],
+  timezone: 'America/Los_Angeles',
+
+  // Routine updates arrive once a week. Security fixes ignore this, see below.
+  schedule: ['before 7am on monday'],
+  commitMessagePrefix: 'deps:',
+  labels: ['dependencies'],
+
+  // Give a bad or hijacked release time to be noticed and pulled.
+  minimumReleaseAge: '3 days',
+
+  // Same npm major as the Node 26 image. npm 12 refuses to fetch a package that
+  // Tailwind bundles (EALLOWREMOTE), so Renovate could not update the lockfile.
+  constraints: {
+    npm: '^11.0.0',
+  },
+
+  // Refreshes package-lock.json as a whole. This is what updates packages that
+  // other packages pull in, which was most of what Dependabot opened PRs for.
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ['before 7am on monday'],
+  },
+
+  // Uses GitHub's Dependabot alerts, so keep those switched on. Only
+  // Dependabot's own PRs should be off.
+  vulnerabilityAlerts: {
+    enabled: true,
+    labels: ['dependencies', 'security'],
+  },
+  osvVulnerabilityAlerts: true,
+
+  packageRules: [
+    {
+      description: 'One weekly PR for small npm and workflow updates',
+      matchManagers: ['npm', 'github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
+      groupName: 'weekly updates',
+    },
+    {
+      description: 'The Node image has its own PR: every app on the host should move to the same digest together',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['node'],
+      groupName: 'node image',
+    },
+    {
+      description: 'Major versions wait for a tick on the dependency dashboard issue',
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Keep the npm version above where it is: npm 12 breaks lockfile updates',
+      matchManagers: ['renovate-config'],
+      matchPackageNames: ['npm'],
+      enabled: false,
+    },
+  ],
+}
