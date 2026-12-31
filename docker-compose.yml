@@ -1,6 +1,8 @@
 services:
   app:
     build: .
+    # Named here so it does not depend on the folder's name; README.md uses it.
+    image: todo-app:latest
     ports:
       # Host-local by default: put a TLS terminator in front rather than
       # exposing this straight to the internet. The sync token travels in an
