@@ -12,6 +12,7 @@ const app = await createApp({
   token: process.env.SYNC_TOKEN,
   staticDir: join(__dirname, 'dist'),
   isDevelopment: process.env.NODE_ENV === 'development',
+  trustProxy: process.env.TRUST_PROXY || 'loopback',
 });
 
 app.listen(PORT, () => {

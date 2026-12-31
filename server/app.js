@@ -14,7 +14,13 @@ import { createRateLimiter } from './rate-limit.js';
  * it loses the sync API rather than the app, and the blob router sits above
  * the SPA fallback, which would otherwise answer every GET with index.html.
  */
-export async function createApp({ dataDir, token, staticDir, isDevelopment = false } = {}) {
+export async function createApp({
+  dataDir,
+  token,
+  staticDir,
+  isDevelopment = false,
+  trustProxy = 'loopback',
+} = {}) {
   const app = express();
 
   // nginx proxies from loopback and appends the address it saw to
@@ -28,7 +34,11 @@ export async function createApp({ dataDir, token, staticDir, isDevelopment = fal
   // by anything that reaches the origin directly, and trusting a fixed hop
   // count breaks the moment Cloudflare is bypassed. Per-edge buckets are the
   // finest grain we can derive without trusting a header an attacker controls.
-  app.set('trust proxy', 'loopback');
+  //
+  // In a container the proxy on the host does not arrive from loopback but from
+  // the Docker bridge's private address, so docker-compose.yml widens this with
+  // TRUST_PROXY. Left at 'loopback' there, everyone would share one bucket.
+  app.set('trust proxy', trustProxy);
 
   // The sync key is cached in localStorage so the passphrase is typed once per
   // browser, which makes script injection the way that key gets stolen. The

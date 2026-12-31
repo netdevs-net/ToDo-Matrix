@@ -28,7 +28,7 @@ function shutdown(server) {
 const started = [];
 const dirs = [];
 
-async function serve({ token = 'test-token', withStatic = true } = {}) {
+async function serve({ token = 'test-token', withStatic = true, trustProxy } = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'app-test-'));
   dirs.push(dataDir);
 
@@ -40,7 +40,7 @@ async function serve({ token = 'test-token', withStatic = true } = {}) {
     await writeFile(join(staticDir, 'app.js'), 'console.log(1)');
   }
 
-  const app = await createApp({ dataDir: join(dataDir, 'data'), token, staticDir });
+  const app = await createApp({ dataDir: join(dataDir, 'data'), token, staticDir, trustProxy });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -78,6 +78,27 @@ describe('proxy handling', () => {
       headers: { 'X-Forwarded-For': '5.6.7.8', Authorization: 'Bearer nope' },
     });
     expect(other.status).not.toBe(429);
+  });
+
+  // Two hops, as in Docker: the bridge address sits between loopback and the
+  // client. Returns what a second client gets after the first is locked out.
+  async function secondClientStatus(trustProxy) {
+    const { base } = await serve({ trustProxy });
+    const get = (client) =>
+      fetch(`${base}/api/blob`, {
+        headers: { 'X-Forwarded-For': `${client}, 172.18.0.1`, Authorization: 'Bearer nope' },
+      }).then((r) => r.status);
+
+    for (let i = 0; i < 101; i += 1) await get('1.2.3.4');
+    return get('5.6.7.8');
+  }
+
+  it('counts clients separately behind a private address when told to trust it', async () => {
+    expect(await secondClientStatus('loopback, uniquelocal')).toBe(401);
+  });
+
+  it('does not trust private addresses by default', async () => {
+    expect(await secondClientStatus(undefined)).toBe(429);
   });
 
   it('leaves the app reachable for a client that tripped the limit', async () => {
