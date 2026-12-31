@@ -6,7 +6,7 @@ services:
       # exposing this straight to the internet. The sync token travels in an
       # Authorization header, so plain HTTP over the open internet hands it to
       # anyone on the path.
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
@@ -14,6 +14,10 @@ services:
       # rather than serving an open read/write endpoint.
       - SYNC_TOKEN=${SYNC_TOKEN:?set SYNC_TOKEN in .env -- see .env.example}
       - DATA_DIR=/data
+      # The proxy on the host reaches the container from the Docker bridge's
+      # private address, not loopback. Safe only because the port above is
+      # published on 127.0.0.1, so nothing else can connect directly.
+      - TRUST_PROXY=loopback, uniquelocal
     volumes:
       # The encrypted blob lives here. Without a volume it would sit inside the
       # container and every rebuild would silently destroy every synced todo.

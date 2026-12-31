@@ -29,7 +29,8 @@ docker compose up -d --build
 ```
 
 The app listens on `127.0.0.1:3000`. The encrypted blob is kept in the
-`todo-data` volume, which survives rebuilds.
+`todo-data` volume, which survives rebuilds. Set `HOST_PORT` in `.env` to use
+another port.
 
 ### Node
 
@@ -132,6 +133,8 @@ recover it. Use the JSON export in the menu as a plaintext escape hatch.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `3000` | Port the server listens on |
+| `HOST_PORT` | `3000` | Docker only: the port on the host that maps to the container |
+| `TRUST_PROXY` | `loopback` | Proxies whose `X-Forwarded-For` is believed; `docker-compose.yml` adds private addresses |
 | `DATA_DIR` | `./data` | Where the encrypted blob is written |
 | `SYNC_TOKEN` | unset | Shared secret for the sync API; unset disables sync (503) |
 
